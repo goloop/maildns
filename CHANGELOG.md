@@ -11,3 +11,6 @@ Plan and check optional discovery, submission, MTA-STS and TLS reporting records
 Add RelayRoutes to remove local MX preference groups and lower priority backups.
 
 Check an independent public MX and require evidence for a gateway's last hop.
+
+Add DNSSEC-aware MX selection, CNAME-aware SMTP TLSA discovery, DANE-EE
+and DANE-TA verification and aggregate report policy lines.

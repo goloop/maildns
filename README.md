@@ -10,6 +10,7 @@
 - **Independent routes** with caller-supplied SPF, DMARC, signature and transport checks.
 - **Inbound gateways** with a separate public MX address and authenticated route check.
 - **MX discovery** with implicit delivery, Null MX and relay loop checks.
+- **DANE SMTP** with validated MX and address discovery, DANE-EE and DANE-TA.
 - **MTA-STS** id extraction, policy parsing and host matching.
 - **Client setup** with SRV, discovery aliases and TLS reporting records.
 
