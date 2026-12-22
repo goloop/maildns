@@ -24,3 +24,17 @@ Matches limits wildcard matches to one label. Enforce certificate validation
 as a separate step before transferring message data.
 
 Set SPFDomain to a custom envelope subdomain when a relay rewrites MAIL FROM.
+
+## Optional client and policy records
+
+Services.Records plans IMAPS, TLS submission and STARTTLS submission SRV
+records for nonzero ports. Use a direct A or AAAA owner as the target.
+Discovery adds aliases for autoconfig and autodiscover. Provide HTTPS with
+a certificate per public hostname. Enable TLSReports after the local
+tlsrpt mailbox is usable. Set STSHost to plan its alias and test the HTTPS
+policy before setting an alphanumeric STSID. Change the id with the policy.
+
+Services.Check runs up to eight lookups using the supplied context.
+Unknown indicates an inconclusive DNS error. Warning includes absence or
+a different record. The result does not change Plan.Check or replace a
+client, policy or certificate test.

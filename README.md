@@ -10,6 +10,7 @@
 - **Independent routes** with caller-supplied SPF, DMARC, signature and transport checks.
 - **MX discovery** with implicit delivery, Null MX and stable ordering.
 - **MTA-STS** id extraction, policy parsing and host matching.
+- **Client setup** with SRV, discovery aliases and TLS reporting records.
 
 ## Installation
 

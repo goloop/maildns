@@ -35,13 +35,8 @@ func STSVersion(ctx context.Context, dns Resolver, d string) (string, error) {
 			if key != "id" {
 				continue
 			}
-			if id != "" || len(value) < 1 || len(value) > 32 {
+			if id != "" || !validSTSID(value) {
 				return "", ErrSTS
-			}
-			for _, r := range value {
-				if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') {
-					return "", ErrSTS
-				}
 			}
 			id = value
 		}
@@ -117,4 +112,16 @@ func (p STSPolicy) Matches(host string) bool {
 		}
 	}
 	return false
+}
+
+func validSTSID(value string) bool {
+	if len(value) < 1 || len(value) > 32 {
+		return false
+	}
+	for _, r := range value {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') {
+			return false
+		}
+	}
+	return true
 }
