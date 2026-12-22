@@ -44,6 +44,8 @@ type Plan struct {
 	Relay bool
 	// SPF is the suggested policy. Leave empty for a single address policy.
 	SPF string
+	// SPFDomain optionally names a custom envelope subdomain on a relay.
+	SPFDomain string
 }
 
 // Record is a logical record. Split long TXT values into multiple strings
@@ -105,6 +107,13 @@ func (p Plan) Records() ([]Record, error) {
 	if p.HostIP.Is6() {
 		typ = "AAAA"
 	}
+	envelope := d
+	if p.SPFDomain != "" {
+		envelope = name(p.SPFDomain)
+		if !p.Relay || !strings.HasSuffix(envelope, "."+d) {
+			return nil, ErrConfig
+		}
+	}
 	spf := p.SPF
 	if spf == "" {
 		mechanism := "ip4:"
@@ -117,7 +126,7 @@ func (p Plan) Records() ([]Record, error) {
 		{"ownership", "TXT", "_mail-verify." + d, p.Token},
 		{"hostname", typ, h, p.HostIP.String()},
 		{"mx", "MX", d, "10 " + h + "."},
-		{"spf", "TXT", d, spf},
+		{"spf", "TXT", envelope, spf},
 		{"dkim", "TXT", s + "._domainkey." + d, p.DKIM},
 		{"dmarc", "TXT", "_dmarc." + d, "v=DMARC1; p=none; rua=mailto:dmarc@" + d},
 	}

@@ -22,3 +22,5 @@ dialing each host. STSVersion reads the DNS id. Cache successful HTTPS
 policies according to MaxAge. ParseSTS accepts documents up to 64 KiB.
 Matches limits wildcard matches to one label. Enforce certificate validation
 as a separate step before transferring message data.
+
+Set SPFDomain to a custom envelope subdomain when a relay rewrites MAIL FROM.

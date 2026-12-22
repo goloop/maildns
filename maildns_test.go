@@ -56,6 +56,16 @@ func TestPlan(t *testing.T) {
 	z.ptr = "other.example.net."
 	assert(Pass, Pass, Fail)
 	p.Relay = true
+	p.SPFDomain = "bounce.example.org"
+	records, err := p.Records()
+	if err != nil || records[3].Name != p.SPFDomain {
+		t.Fatal(records, err)
+	}
+	p.SPFDomain = "notexample.org"
+	if _, err = p.Records(); err == nil {
+		t.Fatal("accepted unrelated envelope domain")
+	}
+	p.SPFDomain = ""
 	assert(Pass, Pass, Pass)
 	z.mx = nil
 	assert(Pass, Fail, Pass)
