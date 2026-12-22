@@ -43,3 +43,12 @@ Services.Check runs up to eight lookups using the supplied context.
 Unknown indicates an inconclusive DNS error. Warning includes absence or
 a different record. The result does not change Plan.Check or replace a
 client, policy or certificate test.
+
+## Inbound gateway
+
+Set `Plan.Gateway` and `Plan.GatewayIP` only when a separate operator-facing
+MX forwards mail to the final server. The MX and its address alone cannot
+establish forwarding. Set `Tests.Gateway` to `Pass` after checking the authenticated
+last hop for this domain and this gateway. Leaving the field empty produces
+`Unknown` even if DNS is correct. The gateway cannot satisfy the sending
+server's forward-confirmed reverse address check.

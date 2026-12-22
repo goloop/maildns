@@ -35,7 +35,7 @@ var (
 )
 
 // Plan holds operator-selected values. Token and DKIM must be unique to the
-// domain claim. HostIP is the MX address. SourceIP is the actual egress IP.
+// domain claim. HostIP is the server address. SourceIP is the actual egress IP.
 type Plan struct {
 	Domain, Hostname, Selector, DKIM, Token string
 	HostIP, SourceIP                        netip.Addr
@@ -46,6 +46,10 @@ type Plan struct {
 	SPF string
 	// SPFDomain optionally names a custom envelope subdomain on a relay.
 	SPFDomain string
+	// Gateway names a separate public MX. Set GatewayIP and supply
+	// independent evidence of forwarding through Tests.Gateway.
+	Gateway   string
+	GatewayIP netip.Addr
 }
 
 // Record is a logical record. Split long TXT values into multiple strings
@@ -75,6 +79,8 @@ type Evidence struct {
 // Each value must be Pass, Fail, or Unknown. Empty values mean Unknown.
 type Tests struct {
 	SPF, DMARC, Signature, Listener, Transport string
+	// Gateway verifies the authenticated last hop for this domain.
+	Gateway string
 }
 
 func name(s string) string {
@@ -95,6 +101,13 @@ func name(s string) string {
 	return s
 }
 
+func (p Plan) exchange() string {
+	if p.Gateway != "" {
+		return name(p.Gateway)
+	}
+	return name(p.Hostname)
+}
+
 // Records returns the recommended DNS configuration in a stable order.
 func (p Plan) Records() ([]Record, error) {
 	d, h, s := name(p.Domain), name(p.Hostname), name(p.Selector)
@@ -106,6 +119,12 @@ func (p Plan) Records() ([]Record, error) {
 	typ := "A"
 	if p.HostIP.Is6() {
 		typ = "AAAA"
+	}
+	mx := p.exchange()
+	if p.Gateway != "" || p.GatewayIP.IsValid() {
+		if mx == h || !strings.Contains(mx, ".") || !p.GatewayIP.IsValid() || p.GatewayIP.Zone() != "" || p.GatewayIP.Is4In6() {
+			return nil, ErrConfig
+		}
 	}
 	envelope := d
 	if p.SPFDomain != "" {
@@ -125,10 +144,17 @@ func (p Plan) Records() ([]Record, error) {
 	records := []Record{
 		{"ownership", "TXT", "_mail-verify." + d, p.Token},
 		{"hostname", typ, h, p.HostIP.String()},
-		{"mx", "MX", d, "10 " + h + "."},
+		{"mx", "MX", d, "10 " + mx + "."},
 		{"spf", "TXT", envelope, spf},
 		{"dkim", "TXT", s + "._domainkey." + d, p.DKIM},
 		{"dmarc", "TXT", "_dmarc." + d, "v=DMARC1; p=none; rua=mailto:dmarc@" + d},
+	}
+	if p.Gateway != "" {
+		kind := "A"
+		if p.GatewayIP.Is6() {
+			kind = "AAAA"
+		}
+		records = append(records, Record{"gateway", kind, mx, p.GatewayIP.String()})
 	}
 	if !p.Relay {
 		records = append(records, Record{"ptr", "PTR", p.SourceIP.String(), h + "."})
@@ -232,11 +258,19 @@ func (p Plan) Check(ctx context.Context, dns Resolver, tests Tests) (Evidence, e
 		case "A", "AAAA":
 			var ips []netip.Addr
 			ips, e = dns.LookupNetIP(ctx, "ip", rec.Name+".")
+			expected := p.HostIP
+			if rec.ID == "gateway" {
+				expected = p.GatewayIP
+			}
 			for _, ip := range ips {
 				c.Actual = append(c.Actual, ip.String())
-				if ip.Unmap() == p.HostIP.Unmap() {
+				if ip.Unmap() == expected.Unmap() {
 					c.Status = Pass
 				}
+			}
+			if rec.ID == "gateway" {
+				// The public MX cannot establish the sending host's PTR.
+				break
 			}
 			for _, ip := range ips {
 				if ip.Unmap() == p.SourceIP.Unmap() {
@@ -254,7 +288,7 @@ func (p Plan) Check(ctx context.Context, dns Resolver, tests Tests) (Evidence, e
 					continue
 				}
 				c.Actual = append(c.Actual, fmt.Sprintf("%d %s", v.Pref, v.Host))
-				if name(v.Host) == name(p.Hostname) {
+				if name(v.Host) == p.exchange() {
 					c.Status = Pass
 				}
 			}
@@ -277,6 +311,9 @@ func (p Plan) Check(ctx context.Context, dns Resolver, tests Tests) (Evidence, e
 	}
 	out.Ownership = either(states["ownership"], states["dkim"])
 	out.Inbound = all(out.Ownership, states["hostname"], states["mx"], tests.Listener)
+	if p.Gateway != "" {
+		out.Inbound = all(out.Inbound, states["gateway"], tests.Gateway)
+	}
 	out.Outbound = all(out.Ownership, states["spf"], states["dkim"], states["dmarc"], tests.Signature, tests.Transport)
 	if !p.Relay {
 		out.Outbound = all(out.Outbound, states["ptr"])

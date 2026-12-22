@@ -114,3 +114,50 @@ func FuzzSTS(f *testing.F) {
 		}
 	})
 }
+
+type gatewayZone struct {
+	zone
+	ingress netip.Addr
+}
+
+func (z gatewayZone) LookupNetIP(_ context.Context, _, q string) ([]netip.Addr, error) {
+	if q == "gateway.host.test." {
+		return []netip.Addr{z.ingress}, nil
+	}
+	return z.ip, nil
+}
+func TestGateway(t *testing.T) {
+	p := Plan{Domain: "a.test", Hostname: "mail.node.test", Selector: "mail", DKIM: "v=DKIM1;p=key", Token: "1234567890123456", HostIP: ip, SourceIP: ip,
+		Gateway: "gateway.host.test", GatewayIP: netip.MustParseAddr("2001:db8::6")}
+	z := gatewayZone{zone: zone{txt: map[string][]string{"mail._domainkey.a.test.": {p.DKIM}}, ip: []netip.Addr{ip}, ptr: p.Hostname, mx: []*net.MX{{Host: "gateway.host.test."}}}, ingress: p.GatewayIP}
+	tests := Tests{Listener: Pass, Transport: Pass, SPF: Pass, DMARC: Pass, Signature: Pass}
+	check := func(in, out string) {
+		t.Helper()
+		ev, e := p.Check(t.Context(), z, tests)
+		if e != nil || ev.Inbound != in || ev.Outbound != out {
+			t.Fatalf("%+v %v", ev, e)
+		}
+	}
+	check(Unknown, Pass)
+	tests.Gateway = Pass
+	check(Pass, Pass)
+	z.mx[0].Host = p.Hostname
+	check(Fail, Pass)
+	z.mx[0].Host = p.Gateway
+	z.ingress = ip
+	check(Fail, Pass)
+	z.ingress = p.GatewayIP
+	p.SourceIP = p.GatewayIP
+	check(Pass, Fail)
+	for _, invalid := range []string{p.Hostname, "", "localhost", "mx..test"} {
+		p.Gateway = invalid
+		if _, e := p.Records(); e == nil {
+			t.Fatal(invalid)
+		}
+	}
+	p.Gateway = "gateway.host.test"
+	p.GatewayIP = netip.Addr{}
+	if _, e := p.Records(); e == nil {
+		t.Fatal("missing gateway IP")
+	}
+}
