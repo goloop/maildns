@@ -75,3 +75,13 @@ selectors are certificate and SPKI, with full, SHA-256 and SHA-512 matching.
 The preferred digest is SHA-512 for each usage and selector when present.
 Unsupported secure records still require TLS. The limit is 128 records,
 65535 association bytes in total, 32760 each, and 64 certificates.
+
+## DNS lists
+
+Use DNSBL only with permission for the chosen service. ListLookup must use
+the operator's resolver and distinguish NXDOMAIN from NODATA. Configure
+the resolver to preserve the list's loopback response codes. Each check
+performs at most three queries, including both RFC 5782 controls. Cache
+and rate limit outside this package. Do not log query names containing
+service keys. A Clear result applies only to that list and that query.
+Do not use a result as the sole reason for refusing a message.
