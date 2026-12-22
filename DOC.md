@@ -17,8 +17,13 @@ Unknown means fresh verification could not complete.
 ## Delivery
 
 Routes handles DNS MX preference and implicit delivery. ErrNullMX represents
-an explicit refusal to receive mail. Apply network restrictions when actually
-dialing each host. STSVersion reads the DNS id. Cache successful HTTPS
+an explicit refusal to receive mail. Use RelayRoutes with local hostnames
+and addresses to exclude the relay, all its peers at the same preference
+and any less preferred MX records. Check for ErrLoop and bound the context
+for address lookups. Supply a resolver that randomizes ties. Apply network
+restrictions when dialing each host.
+
+STSVersion reads the DNS id. Cache successful HTTPS
 policies according to MaxAge. ParseSTS accepts documents up to 64 KiB.
 Matches limits wildcard matches to one label. Enforce certificate validation
 as a separate step before transferring message data.

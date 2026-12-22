@@ -8,7 +8,7 @@
 
 - **Evidence** for TXT challenges, DKIM, MX, address and reverse records.
 - **Independent routes** with caller-supplied SPF, DMARC, signature and transport checks.
-- **MX discovery** with implicit delivery, Null MX and stable ordering.
+- **MX discovery** with implicit delivery, Null MX and relay loop checks.
 - **MTA-STS** id extraction, policy parsing and host matching.
 - **Client setup** with SRV, discovery aliases and TLS reporting records.
 
