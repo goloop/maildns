@@ -1,18 +1,19 @@
 # Changelog
 
-## [Unreleased]
+All notable changes to this project will be documented in this file.
 
-`maildns` builds a mail domain's DNS plan and compares it with resolver answers. It exposes separate ownership, inbound and outbound results.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Support a custom MAIL FROM subdomain for SPF on relays.
+## [1.0.0] - 2026-12-23
 
-Plan and check optional discovery, submission, MTA-STS and TLS reporting records.
+First release.
 
-Add RelayRoutes to remove local MX preference groups and lower priority backups.
-
-Check an independent public MX and require evidence for a gateway's last hop.
-
-Add DNSSEC-aware MX selection, CNAME-aware SMTP TLSA discovery, DANE-EE
-and DANE-TA verification and aggregate report policy lines.
-
-Check an operator-selected DNSBL with positive and negative control records.
+### Added
+- DNS plan for a mail domain, compared with resolver answers, with separate ownership, inbound and outbound results.
+- Custom MAIL FROM subdomain for SPF on relays.
+- Optional discovery, submission, MTA-STS and TLS reporting records.
+- MX discovery with `Routes`, and `RelayRoutes` to remove local MX preference groups and lower priority backups.
+- Independent public MX check that requires evidence for the last hop of a gateway.
+- DNSSEC-aware MX selection, SMTP TLSA discovery, DANE-EE and DANE-TA verification.
+- DNSBL checks with positive and negative control records.
